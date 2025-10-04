@@ -1,0 +1,409 @@
+import React, { useState, useEffect } from 'react';
+import { TaskCreateRequest, UrgencyLevel, URGENCY_LEVELS, Task } from '../types';
+import { validateTaskCreate, ValidationResult } from '../utils/validation';
+import styles from './TaskForm.module.css';
+
+interface TaskFormProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (task: TaskCreateRequest) => void;
+  isSubmitting?: boolean;
+  initialTask?: Task;
+}
+
+const TaskForm: React.FC<TaskFormProps> = ({ 
+  isOpen, 
+  onClose, 
+  onSubmit, 
+  isSubmitting = false,
+  initialTask 
+}) => {
+  interface FormData {
+    name: string;
+    deadline: string;
+    breakdown: string[];
+    relevantInfo: string[];
+    link: string;
+    urgencyLevel: UrgencyLevel;
+  }
+
+  const [formData, setFormData] = useState<FormData>({
+    name: '',
+    deadline: '',
+    breakdown: ['', '', ''],
+    relevantInfo: ['', '', ''],
+    link: '',
+    urgencyLevel: 'radar'
+  });
+
+  const [validation, setValidation] = useState<ValidationResult>({
+    isValid: true,
+    errors: []
+  });
+
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  // Reset form when modal opens/closes or initialTask changes
+  useEffect(() => {
+    if (isOpen) {
+      if (initialTask) {
+        // Populate form with existing task data
+        setFormData({
+          name: initialTask.name,
+          deadline: formatDateForInput(initialTask.deadline),
+          breakdown: initialTask.breakdown.map(step => step.description),
+          relevantInfo: initialTask.relevantInfo,
+          link: initialTask.link || '',
+          urgencyLevel: initialTask.urgencyLevel
+        });
+      } else {
+        // Reset to empty form
+        setFormData({
+          name: '',
+          deadline: '',
+          breakdown: ['', '', ''],
+          relevantInfo: ['', '', ''],
+          link: '',
+          urgencyLevel: 'radar'
+        });
+      }
+      setValidation({ isValid: true, errors: [] });
+      setTouched({});
+    }
+  }, [isOpen, initialTask]);
+
+  // Validate form data whenever it changes
+  useEffect(() => {
+    const result = validateTaskCreate(formData as Partial<TaskCreateRequest> & { deadline?: string | Date });
+    setValidation(result);
+  }, [formData]);
+
+  const handleInputChange = (field: string, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    setTouched(prev => ({
+      ...prev,
+      [field]: true
+    }));
+  };
+
+  const handleArrayFieldChange = (
+    field: 'breakdown' | 'relevantInfo',
+    index: number,
+    value: string
+  ) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: prev[field]?.map((item, i) => i === index ? value : item) || []
+    }));
+    setTouched(prev => ({
+      ...prev,
+      [`${field}[${index}]`]: true
+    }));
+  };
+
+  const addArrayField = (field: 'breakdown' | 'relevantInfo') => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: [...(prev[field] || []), '']
+    }));
+  };
+
+  const removeArrayField = (field: 'breakdown' | 'relevantInfo', index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: prev[field]?.filter((_, i) => i !== index) || []
+    }));
+  };
+
+  const getFieldError = (fieldName: string) => {
+    return validation.errors.find(error => error.field === fieldName);
+  };
+
+  const isFieldTouched = (fieldName: string) => {
+    return touched[fieldName] || false;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Mark all fields as touched to show validation errors
+    const allFields = [
+      'name', 'deadline', 'breakdown', 'relevantInfo', 'link', 'urgencyLevel'
+    ];
+    const newTouched: Record<string, boolean> = {};
+    allFields.forEach(field => {
+      newTouched[field] = true;
+    });
+    
+    // Also mark array field indices as touched
+    formData.breakdown?.forEach((_, index) => {
+      newTouched[`breakdown[${index}]`] = true;
+    });
+    formData.relevantInfo?.forEach((_, index) => {
+      newTouched[`relevantInfo[${index}]`] = true;
+    });
+    
+    setTouched(newTouched);
+
+    if (validation.isValid && formData.name && formData.deadline && formData.breakdown && formData.relevantInfo && formData.urgencyLevel) {
+      const taskData: TaskCreateRequest = {
+        name: formData.name,
+        deadline: new Date(formData.deadline),
+        breakdown: formData.breakdown,
+        relevantInfo: formData.relevantInfo,
+        link: formData.link || undefined,
+        urgencyLevel: formData.urgencyLevel as UrgencyLevel
+      };
+      onSubmit(taskData);
+    }
+  };
+
+  const formatDateForInput = (date: Date | string) => {
+    if (!date) return '';
+    const d = new Date(date);
+    // Adjust for local timezone offset to prevent timezone conversion issues
+    const offset = d.getTimezoneOffset();
+    const localDate = new Date(d.getTime() - (offset * 60 * 1000));
+    return localDate.toISOString().slice(0, 16); // Format for datetime-local input
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-labelledby="task-form-title" aria-modal="true">
+        <div className={styles.header}>
+          <h2 id="task-form-title" className={styles.title}>
+            {initialTask ? 'Edit Task' : 'Create New Task'}
+          </h2>
+          <button
+            type="button"
+            className={styles.closeButton}
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className={styles.form}>
+          {/* Task Name */}
+          <div className={styles.field}>
+            <label htmlFor="taskName" className={styles.label}>
+              Task Name *
+            </label>
+            <input
+              id="taskName"
+              type="text"
+              value={formData.name || ''}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+              className={`${styles.input} ${
+                isFieldTouched('name') && getFieldError('name') ? styles.inputError : ''
+              }`}
+              placeholder="Enter task name"
+              maxLength={200}
+            />
+            {isFieldTouched('name') && getFieldError('name') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('name')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Deadline */}
+          <div className={styles.field}>
+            <label htmlFor="deadline" className={styles.label}>
+              Deadline *
+            </label>
+            <input
+              id="deadline"
+              type="datetime-local"
+              value={formatDateForInput(formData.deadline || '')}
+              onChange={(e) => handleInputChange('deadline', e.target.value)}
+              className={`${styles.input} ${
+                isFieldTouched('deadline') && getFieldError('deadline') ? styles.inputError : ''
+              }`}
+              min={new Date().toISOString().slice(0, 16)}
+            />
+            {isFieldTouched('deadline') && getFieldError('deadline') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('deadline')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Urgency Level */}
+          <div className={styles.field}>
+            <label htmlFor="urgencyLevel" className={styles.label}>
+              Urgency Level *
+            </label>
+            <select
+              id="urgencyLevel"
+              value={formData.urgencyLevel || 'radar'}
+              onChange={(e) => handleInputChange('urgencyLevel', e.target.value)}
+              className={`${styles.select} ${
+                isFieldTouched('urgencyLevel') && getFieldError('urgencyLevel') ? styles.inputError : ''
+              }`}
+            >
+              {Object.values(URGENCY_LEVELS).map((level) => (
+                <option key={level.level} value={level.level}>
+                  {level.emoji} {level.label} - {level.description}
+                </option>
+              ))}
+            </select>
+            {isFieldTouched('urgencyLevel') && getFieldError('urgencyLevel') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('urgencyLevel')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Task Breakdown */}
+          <div className={styles.field}>
+            <label className={styles.label}>
+              Task Breakdown * (minimum 3 steps)
+            </label>
+            {formData.breakdown?.map((step, index) => (
+              <div key={index} className={styles.arrayFieldRow}>
+                <input
+                  type="text"
+                  value={step}
+                  onChange={(e) => handleArrayFieldChange('breakdown', index, e.target.value)}
+                  className={`${styles.input} ${
+                    isFieldTouched(`breakdown[${index}]`) && getFieldError(`breakdown[${index}]`) ? styles.inputError : ''
+                  }`}
+                  placeholder={`Step ${index + 1}`}
+                  maxLength={500}
+                />
+                {formData.breakdown && formData.breakdown.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => removeArrayField('breakdown', index)}
+                    className={styles.removeButton}
+                    aria-label={`Remove step ${index + 1}`}
+                  >
+                    ✕
+                  </button>
+                )}
+                {isFieldTouched(`breakdown[${index}]`) && getFieldError(`breakdown[${index}]`) && (
+                  <span className={styles.errorMessage}>
+                    {getFieldError(`breakdown[${index}]`)?.message}
+                  </span>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => addArrayField('breakdown')}
+              className={styles.addButton}
+            >
+              + Add Step
+            </button>
+            {isFieldTouched('breakdown') && getFieldError('breakdown') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('breakdown')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Relevant Information */}
+          <div className={styles.field}>
+            <label className={styles.label}>
+              Relevant Information * (minimum 3 fields)
+            </label>
+            {formData.relevantInfo?.map((info, index) => (
+              <div key={index} className={styles.arrayFieldRow}>
+                <textarea
+                  value={info}
+                  onChange={(e) => handleArrayFieldChange('relevantInfo', index, e.target.value)}
+                  className={`${styles.textarea} ${
+                    isFieldTouched(`relevantInfo[${index}]`) && getFieldError(`relevantInfo[${index}]`) ? styles.inputError : ''
+                  }`}
+                  placeholder={`Information field ${index + 1}`}
+                  maxLength={1000}
+                  rows={2}
+                />
+                {formData.relevantInfo && formData.relevantInfo.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => removeArrayField('relevantInfo', index)}
+                    className={styles.removeButton}
+                    aria-label={`Remove info field ${index + 1}`}
+                  >
+                    ✕
+                  </button>
+                )}
+                {isFieldTouched(`relevantInfo[${index}]`) && getFieldError(`relevantInfo[${index}]`) && (
+                  <span className={styles.errorMessage}>
+                    {getFieldError(`relevantInfo[${index}]`)?.message}
+                  </span>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => addArrayField('relevantInfo')}
+              className={styles.addButton}
+            >
+              + Add Information Field
+            </button>
+            {isFieldTouched('relevantInfo') && getFieldError('relevantInfo') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('relevantInfo')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Optional Link */}
+          <div className={styles.field}>
+            <label htmlFor="link" className={styles.label}>
+              Related Link (optional)
+            </label>
+            <input
+              id="link"
+              type="url"
+              value={formData.link || ''}
+              onChange={(e) => handleInputChange('link', e.target.value)}
+              className={`${styles.input} ${
+                isFieldTouched('link') && getFieldError('link') ? styles.inputError : ''
+              }`}
+              placeholder="https://example.com"
+            />
+            {isFieldTouched('link') && getFieldError('link') && (
+              <span className={styles.errorMessage}>
+                {getFieldError('link')?.message}
+              </span>
+            )}
+          </div>
+
+          {/* Form Actions */}
+          <div className={styles.actions}>
+            <button
+              type="button"
+              onClick={onClose}
+              className={styles.cancelButton}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={styles.submitButton}
+              disabled={!validation.isValid || isSubmitting}
+            >
+              {isSubmitting 
+                ? (initialTask ? 'Updating...' : 'Creating...') 
+                : (initialTask ? 'Update Task' : 'Create Task')
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default TaskForm;

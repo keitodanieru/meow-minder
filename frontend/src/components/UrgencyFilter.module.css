@@ -1,0 +1,111 @@
+.urgencyFilter {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.filterButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.filterButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #666;
+  min-height: 44px; /* Accessibility: minimum touch target */
+}
+
+.filterButton:hover {
+  border-color: #ccc;
+  background: #f8f9fa;
+  transform: translateY(-1px);
+}
+
+.filterButton:focus {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+}
+
+.filterButton.active {
+  background: #007bff;
+  border-color: #007bff;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+}
+
+.emoji {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+/* Urgency level specific styling */
+.filterButton.catnap.active {
+  background: #6c757d;
+  border-color: #6c757d;
+}
+
+.filterButton.radar.active {
+  background: #28a745;
+  border-color: #28a745;
+}
+
+.filterButton.staredown.active {
+  background: #fd7e14;
+  border-color: #fd7e14;
+}
+
+.filterButton.codered.active {
+  background: #dc3545;
+  border-color: #dc3545;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .filterButtons {
+    flex-direction: column;
+  }
+  
+  .filterButton {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .urgencyFilter {
+    padding: 1rem;
+  }
+  
+  .title {
+    font-size: 1rem;
+  }
+  
+  .filterButton {
+    padding: 0.6rem 0.8rem;
+    font-size: 0.85rem;
+  }
+}

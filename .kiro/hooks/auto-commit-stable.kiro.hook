@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "name": "Auto Commit Stable Changes",
+  "description": "Automatically commits changes to Github when sub-tasks or minor stable changes have been accomplished in the codebase",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "backend/src/**/*.ts",
+      "backend/src/**/*.js",
+      "frontend/src/**/*.ts",
+      "frontend/src/**/*.tsx",
+      "frontend/src/**/*.js",
+      "frontend/src/**/*.jsx",
+      "backend/package.json",
+      "frontend/package.json",
+      "README.md"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Analyze the recent file changes to determine if they represent a completed sub-task or stable minor change. If so, create an appropriate commit message and commit the changes to git. Look for: completed features, bug fixes, refactoring, documentation updates, or configuration changes that appear to be in a stable state. Generate a clear, descriptive commit message following conventional commit format if appropriate."
+  }
+}

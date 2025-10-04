@@ -1,0 +1,404 @@
+.taskCard {
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.taskCard:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.taskCard:focus {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+.taskCard.completed {
+  background: #f9fafb;
+  opacity: 0.8;
+}
+
+.taskCard.overdue {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.taskCard.expanded {
+  border-color: #f97316;
+}
+
+.taskCard.highlighted {
+  border-color: #fbbf24;
+  background: #fffbeb;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.2);
+  animation: highlightPulse 2s ease-in-out;
+}
+
+@keyframes highlightPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.4);
+  }
+}
+
+/* Task Header */
+.taskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.taskName {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+  word-break: break-word;
+}
+
+.taskCard.completed .taskName {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+
+.completedBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  background: #d1fae5;
+  color: #065f46;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.taskMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.deadline {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.overdueText {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.stepProgress {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* Task Actions */
+.taskActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.toggleButton {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid #d1d5db;
+  border-radius: 50%;
+  background: white;
+  color: #9ca3af;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toggleButton:hover {
+  border-color: #f97316;
+  background: #fff7ed;
+  color: #f97316;
+  transform: scale(1.1);
+}
+
+.toggleButton.completedToggle {
+  border-color: #10b981;
+  background: #d1fae5;
+  color: #065f46;
+}
+
+/* Progress Bar */
+.progressBar {
+  width: 100%;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #f97316 0%, #fb923c 100%);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Expanded Content */
+.expandedContent {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.sectionTitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 0.75rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Breakdown Section */
+.breakdownSection {
+  margin-bottom: 1.5rem;
+}
+
+.breakdownSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+}
+
+.step:hover {
+  background: #f3f4f6;
+}
+
+.step.stepCompleted {
+  background: #ecfdf5;
+}
+
+.step.stepCompleted .stepText {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+
+.stepToggle {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  border: 2px solid #d1d5db;
+  border-radius: 50%;
+  background: white;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.125rem;
+}
+
+.stepToggle:hover {
+  border-color: #f97316;
+  background: #fff7ed;
+  color: #f97316;
+}
+
+.step.stepCompleted .stepToggle {
+  border-color: #10b981;
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.stepText {
+  flex: 1;
+  color: #374151;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* Info Section */
+.infoSection {
+  margin-bottom: 1.5rem;
+}
+
+.infoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.infoItem {
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-left: 3px solid #f97316;
+  border-radius: 4px;
+  color: #374151;
+  line-height: 1.5;
+}
+
+/* Link Section */
+.linkSection {
+  margin-bottom: 1.5rem;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #f97316;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.linkButton:hover {
+  background: #ea580c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px rgba(249, 115, 22, 0.3);
+}
+
+/* Action Buttons */
+.actionButtons {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.actionButton {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  color: #374151;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.actionButton:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.editButton:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.deleteButton:hover {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Delete Confirmation */
+.deleteConfirm {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.confirmText {
+  flex: 1;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.confirmButton {
+  flex: 0 0 auto;
+  background: #dc2626;
+  color: white;
+  border-color: #dc2626;
+}
+
+.confirmButton:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.cancelButton {
+  flex: 0 0 auto;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .taskCard {
+    padding: 1rem;
+  }
+
+  .taskName {
+    font-size: 1rem;
+  }
+
+  .taskMeta {
+    font-size: 0.8125rem;
+  }
+
+  .actionButtons {
+    flex-direction: column;
+  }
+
+  .deleteConfirm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .confirmText {
+    text-align: center;
+  }
+}
