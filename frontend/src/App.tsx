@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { NotificationProvider } from './components/notifications/NotificationProvider';
+import NotificationContainer from './components/notifications/NotificationContainer';
+import ErrorBoundary from './components/ErrorBoundary';
 import { AuthForm } from './components/auth/AuthForm';
 import { Layout } from './components/layout';
 import HomePage from './components/HomePage';
@@ -76,15 +79,20 @@ const AppContent: React.FC = () => {
         onTasksChange={loadTasks}
         loading={tasksLoading}
       />
+      <NotificationContainer />
     </Layout>
   );
 };
 
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <NotificationProvider>
+          <AppContent />
+        </NotificationProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -6,6 +6,7 @@ import CatReminder from './CatReminder';
 import { TaskCreateRequest, Task } from '../types';
 import { supabaseTaskApi } from '../services/supabaseApi';
 import { useCatReminder, getMostUrgentTask } from '../hooks/useCatReminder';
+import { useNotifications } from './notifications/NotificationProvider';
 import styles from './HomePage.module.css';
 
 interface HomePageProps {
@@ -19,6 +20,7 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
+  const { addNotification } = useNotifications();
 
   // Cat reminder logic
   const { shouldShowCat, urgencyLevel } = useCatReminder(tasks);
@@ -44,12 +46,18 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
         if (result.success) {
           setIsTaskFormOpen(false);
           setEditingTask(null);
-          alert('Task updated successfully!');
+          addNotification({
+            type: 'success',
+            message: 'Task updated successfully!'
+          });
           console.log('Updated task:', result.data);
           if (onTasksChange) onTasksChange();
         } else {
           const errorMessage = result.error?.message || 'Failed to update task';
-          alert(`Error updating task: ${errorMessage}`);
+          addNotification({
+            type: 'error',
+            message: `Error updating task: ${errorMessage}`
+          });
           console.error('Task update error:', result.error);
         }
       } else {
@@ -60,18 +68,27 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
         
         if (result.success) {
           setIsTaskFormOpen(false);
-          alert('Task created successfully!');
+          addNotification({
+            type: 'success',
+            message: 'Task created successfully!'
+          });
           console.log('Created task:', result.data);
           if (onTasksChange) onTasksChange();
         } else {
           const errorMessage = result.error?.message || 'Failed to create task';
-          alert(`Error creating task: ${errorMessage}`);
+          addNotification({
+            type: 'error',
+            message: `Error creating task: ${errorMessage}`
+          });
           console.error('Task creation error:', result.error);
         }
       }
     } catch (error) {
       console.error('Error submitting task:', error);
-      alert('Network error. Please check your connection and try again.');
+      addNotification({
+        type: 'error',
+        message: 'Network error. Please check your connection and try again.'
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -87,17 +104,26 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
       const result = await supabaseTaskApi.delete(taskId);
       
       if (result.success) {
-        alert('Task deleted successfully!');
+        addNotification({
+          type: 'success',
+          message: 'Task deleted successfully!'
+        });
         console.log('Deleted task:', taskId);
         if (onTasksChange) onTasksChange();
       } else {
         const errorMessage = result.error?.message || 'Failed to delete task';
-        alert(`Error deleting task: ${errorMessage}`);
+        addNotification({
+          type: 'error',
+          message: `Error deleting task: ${errorMessage}`
+        });
         console.error('Task deletion error:', result.error);
       }
     } catch (error) {
       console.error('Error deleting task:', error);
-      alert('Network error. Please check your connection and try again.');
+      addNotification({
+        type: 'error',
+        message: 'Network error. Please check your connection and try again.'
+      });
     }
   };
 
@@ -110,12 +136,18 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
         if (onTasksChange) onTasksChange();
       } else {
         const errorMessage = result.error?.message || 'Failed to update task';
-        alert(`Error updating task: ${errorMessage}`);
+        addNotification({
+          type: 'error',
+          message: `Error updating task: ${errorMessage}`
+        });
         console.error('Task toggle error:', result.error);
       }
     } catch (error) {
       console.error('Error toggling task:', error);
-      alert('Network error. Please check your connection and try again.');
+      addNotification({
+        type: 'error',
+        message: 'Network error. Please check your connection and try again.'
+      });
     }
   };
 
@@ -138,12 +170,18 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading 
         if (onTasksChange) onTasksChange();
       } else {
         const errorMessage = result.error?.message || 'Failed to update step';
-        alert(`Error updating step: ${errorMessage}`);
+        addNotification({
+          type: 'error',
+          message: `Error updating step: ${errorMessage}`
+        });
         console.error('Step toggle error:', result.error);
       }
     } catch (error) {
       console.error('Error toggling step:', error);
-      alert('Network error. Please check your connection and try again.');
+      addNotification({
+        type: 'error',
+        message: 'Network error. Please check your connection and try again.'
+      });
     }
   };
 

@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, extractTokenFromHeader, JWTPayload } from '../utils/jwt';
-import { UserModel } from '../models/User';
+import { verifySupabaseToken } from '../config/supabase';
 
 // Extend Express Request interface to include user
 declare global {
@@ -15,7 +14,17 @@ declare global {
 }
 
 /**
- * Authentication middleware to verify JWT tokens
+ * Extract token from Authorization header
+ */
+const extractTokenFromHeader = (authHeader?: string): string | null => {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  return authHeader.substring(7);
+};
+
+/**
+ * Authentication middleware to verify Supabase tokens
  */
 export const authenticateToken = async (
   req: Request,
@@ -36,16 +45,14 @@ export const authenticateToken = async (
       return;
     }
 
-    // Verify the token
-    const decoded: JWTPayload = verifyAccessToken(token);
+    // Verify the Supabase token
+    const supabaseUser = await verifySupabaseToken(token);
     
-    // Check if user still exists
-    const user = await UserModel.findById(decoded.userId);
-    if (!user) {
+    if (!supabaseUser) {
       res.status(401).json({
         error: {
-          code: 'USER_NOT_FOUND',
-          message: 'User associated with token no longer exists',
+          code: 'INVALID_TOKEN',
+          message: 'Invalid or expired token',
           timestamp: new Date()
         }
       });
@@ -54,8 +61,8 @@ export const authenticateToken = async (
 
     // Add user info to request
     req.user = {
-      userId: decoded.userId,
-      email: decoded.email
+      userId: supabaseUser.id,
+      email: supabaseUser.email || ''
     };
 
     next();
@@ -82,13 +89,12 @@ export const optionalAuth = async (
     const token = extractTokenFromHeader(req.headers.authorization);
     
     if (token) {
-      const decoded: JWTPayload = verifyAccessToken(token);
-      const user = await UserModel.findById(decoded.userId);
+      const supabaseUser = await verifySupabaseToken(token);
       
-      if (user) {
+      if (supabaseUser) {
         req.user = {
-          userId: decoded.userId,
-          email: decoded.email
+          userId: supabaseUser.id,
+          email: supabaseUser.email || ''
         };
       }
     }

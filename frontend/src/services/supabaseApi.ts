@@ -1,6 +1,22 @@
-import { supabase } from '../lib/supabase';
-import { TaskCreateRequest, TaskUpdateRequest, Task, ApiResponse, TaskStep } from '../types';
+import { createClient } from '@supabase/supabase-js';
+import { TaskCreateRequest, TaskUpdateRequest, Task, ApiResponse } from '../types';
 import { Database } from '../types/database';
+
+// Create typed supabase client
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables. Please check your .env file.');
+}
+
+const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true
+  }
+});
 
 type SupabaseTask = Database['public']['Tables']['tasks']['Row'];
 type SupabaseTaskInsert = Database['public']['Tables']['tasks']['Insert'];
@@ -8,13 +24,13 @@ type SupabaseTaskUpdate = Database['public']['Tables']['tasks']['Update'];
 
 // Helper function to convert Supabase task to frontend Task type
 const convertSupabaseTaskToTask = (supabaseTask: SupabaseTask): Task => {
-  const breakdown = Array.isArray(supabaseTask.breakdown) 
+  const breakdown = Array.isArray(supabaseTask.breakdown)
     ? (supabaseTask.breakdown as string[]).map((desc, index) => ({
-        id: `${supabaseTask.id}-step-${index}`,
-        description: desc,
-        completed: false,
-        order: index
-      }))
+      id: `${supabaseTask.id}-step-${index}`,
+      description: desc,
+      completed: false,
+      order: index
+    }))
     : [];
 
   const relevantInfo = Array.isArray(supabaseTask.relevant_info)
@@ -38,7 +54,7 @@ const convertSupabaseTaskToTask = (supabaseTask: SupabaseTask): Task => {
 };
 
 // Helper function to convert frontend TaskCreateRequest to Supabase insert
-const convertTaskCreateToSupabaseInsert = (taskData: TaskCreateRequest): SupabaseTaskInsert => {
+const convertTaskCreateToSupabaseInsert = (taskData: TaskCreateRequest): Omit<SupabaseTaskInsert, 'user_id'> => {
   return {
     name: taskData.name,
     deadline: taskData.deadline.toISOString(),
@@ -53,7 +69,7 @@ const convertTaskCreateToSupabaseInsert = (taskData: TaskCreateRequest): Supabas
 // Helper function to convert frontend TaskUpdateRequest to Supabase update
 const convertTaskUpdateToSupabaseUpdate = (updateData: TaskUpdateRequest): SupabaseTaskUpdate => {
   const update: SupabaseTaskUpdate = {};
-  
+
   if (updateData.name !== undefined) update.name = updateData.name;
   if (updateData.deadline !== undefined) update.deadline = updateData.deadline.toISOString();
   if (updateData.urgencyLevel !== undefined) update.urgency_level = updateData.urgencyLevel;
@@ -61,7 +77,7 @@ const convertTaskUpdateToSupabaseUpdate = (updateData: TaskUpdateRequest): Supab
   if (updateData.relevantInfo !== undefined) update.relevant_info = updateData.relevantInfo;
   if (updateData.link !== undefined) update.link = updateData.link || null;
   if (updateData.completed !== undefined) update.completed = updateData.completed;
-  
+
   return update;
 };
 
@@ -71,7 +87,7 @@ export const supabaseTaskApi = {
   create: async (taskData: TaskCreateRequest): Promise<ApiResponse<Task>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -83,10 +99,12 @@ export const supabaseTaskApi = {
         };
       }
 
-      const insertData = convertTaskCreateToSupabaseInsert(taskData);
-      insertData.user_id = user.id;
+      const insertData: SupabaseTaskInsert = {
+        ...convertTaskCreateToSupabaseInsert(taskData),
+        user_id: user.id
+      };
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .insert(insertData)
         .select()
@@ -129,7 +147,7 @@ export const supabaseTaskApi = {
   }): Promise<ApiResponse<Task[]>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -141,7 +159,7 @@ export const supabaseTaskApi = {
         };
       }
 
-      let query = supabase
+      let query = (supabase as any)
         .from('tasks')
         .select('*')
         .eq('user_id', user.id)
@@ -195,7 +213,7 @@ export const supabaseTaskApi = {
   getById: async (id: string): Promise<ApiResponse<Task>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -207,7 +225,7 @@ export const supabaseTaskApi = {
         };
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .select('*')
         .eq('id', id)
@@ -246,7 +264,7 @@ export const supabaseTaskApi = {
   update: async (id: string, updateData: TaskUpdateRequest): Promise<ApiResponse<Task>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -260,7 +278,7 @@ export const supabaseTaskApi = {
 
       const supabaseUpdate = convertTaskUpdateToSupabaseUpdate(updateData);
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .update(supabaseUpdate)
         .eq('id', id)
@@ -300,7 +318,7 @@ export const supabaseTaskApi = {
   delete: async (id: string): Promise<ApiResponse<void>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -312,7 +330,7 @@ export const supabaseTaskApi = {
         };
       }
 
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('tasks')
         .delete()
         .eq('id', id)
@@ -349,7 +367,7 @@ export const supabaseTaskApi = {
   toggleCompletion: async (id: string): Promise<ApiResponse<Task>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -362,7 +380,7 @@ export const supabaseTaskApi = {
       }
 
       // First get the current task to toggle its completion status
-      const { data: currentTask, error: fetchError } = await supabase
+      const { data: currentTask, error: fetchError } = await (supabase as any)
         .from('tasks')
         .select('completed')
         .eq('id', id)
@@ -382,7 +400,7 @@ export const supabaseTaskApi = {
       }
 
       // Toggle the completion status
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .update({ completed: !currentTask.completed })
         .eq('id', id)
@@ -422,7 +440,7 @@ export const supabaseTaskApi = {
   getUrgent: async (): Promise<ApiResponse<Task[]>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -434,7 +452,7 @@ export const supabaseTaskApi = {
         };
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .select('*')
         .eq('user_id', user.id)
@@ -481,7 +499,7 @@ export const supabaseTaskApi = {
   }>> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) {
         return {
           success: false,
@@ -493,7 +511,7 @@ export const supabaseTaskApi = {
         };
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('tasks')
         .select('completed, urgency_level, deadline')
         .eq('user_id', user.id);
@@ -513,11 +531,11 @@ export const supabaseTaskApi = {
       const now = new Date();
       const stats = {
         total: data.length,
-        completed: data.filter(task => task.completed).length,
-        incomplete: data.filter(task => !task.completed).length,
-        overdue: data.filter(task => !task.completed && new Date(task.deadline) < now).length,
-        urgentIncomplete: data.filter(task => 
-          !task.completed && 
+        completed: data.filter((task: any) => task.completed).length,
+        incomplete: data.filter((task: any) => !task.completed).length,
+        overdue: data.filter((task: any) => !task.completed && new Date(task.deadline) < now).length,
+        urgentIncomplete: data.filter((task: any) =>
+          !task.completed &&
           (task.urgency_level === 'codered' || task.urgency_level === 'staredown')
         ).length
       };

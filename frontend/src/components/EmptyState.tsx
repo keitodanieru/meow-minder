@@ -14,10 +14,10 @@ const EmptyState: React.FC<EmptyStateProps> = ({ onAddTask }) => {
         </div>
         <h2 className={styles.title}>No tasks yet!</h2>
         <p className={styles.description}>
-          Start organizing your tasks with a purr-fect system. 
+          Start organizing your tasks with a purr-fect system.
           Create your first task to get started.
         </p>
-        <button 
+        <button
           className={styles.addButton}
           onClick={onAddTask}
           type="button"

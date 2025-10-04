@@ -20,7 +20,7 @@ describe('Task Creation Integration', () => {
 
   it('should create a task through the complete flow', async () => {
     const user = userEvent.setup();
-    
+
     // Mock successful API response
     mockTaskApi.create.mockResolvedValue({
       success: true,
@@ -43,7 +43,7 @@ describe('Task Creation Integration', () => {
     });
 
     // Mock window.alert
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
 
     render(<HomePage tasks={[]} />);
 
@@ -56,7 +56,7 @@ describe('Task Creation Integration', () => {
 
     // Fill out the form
     await user.type(screen.getByLabelText('Task Name *'), 'Test Task');
-    
+
     // Set deadline to tomorrow
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -109,7 +109,7 @@ describe('Task Creation Integration', () => {
 
   it('should handle API errors gracefully', async () => {
     const user = userEvent.setup();
-    
+
     // Mock API error response
     mockTaskApi.create.mockResolvedValue({
       success: false,
@@ -121,7 +121,7 @@ describe('Task Creation Integration', () => {
     });
 
     // Mock window.alert
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
 
     render(<HomePage tasks={[]} />);
 
@@ -131,7 +131,7 @@ describe('Task Creation Integration', () => {
 
     // Fill only required fields
     await user.type(screen.getByLabelText('Task Name *'), 'Test Task');
-    
+
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const deadlineInput = screen.getByLabelText('Deadline *');
@@ -163,12 +163,12 @@ describe('Task Creation Integration', () => {
 
   it('should handle network errors', async () => {
     const user = userEvent.setup();
-    
+
     // Mock network error
     mockTaskApi.create.mockRejectedValue(new Error('Network error'));
 
     // Mock window.alert
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
 
     render(<HomePage tasks={[]} />);
 
@@ -178,7 +178,7 @@ describe('Task Creation Integration', () => {
 
     // Fill form quickly
     await user.type(screen.getByLabelText('Task Name *'), 'Test Task');
-    
+
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const deadlineInput = screen.getByLabelText('Deadline *');

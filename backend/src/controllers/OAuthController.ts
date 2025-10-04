@@ -1,9 +1,12 @@
 import { Request, Response } from 'express';
 import { google } from 'googleapis';
-import { UserModel } from '../models/User';
+import { UserRepository } from '../repositories/UserRepository';
 import { CalendarIntegration } from '../types';
+import { ErrorCodes } from '../types/errors';
 
 export class OAuthController {
+  private static userRepository = new UserRepository();
+
   /**
    * Initiate Google OAuth flow
    */
@@ -88,7 +91,7 @@ export class OAuthController {
       const userId = state as string;
 
       // Find the user
-      const user = await UserModel.findById(userId);
+      const user = await OAuthController.userRepository.findById(userId);
       if (!user) {
         res.status(404).json({
           error: {
@@ -129,13 +132,17 @@ export class OAuthController {
       };
 
       // Remove existing Google integration if it exists
-      user.calendarIntegrations = user.calendarIntegrations.filter(
-        integration => integration.provider !== 'google'
+      const updatedIntegrations = user.calendarIntegrations.filter(
+        (integration: CalendarIntegration) => integration.provider !== 'google'
       );
 
       // Add new integration
-      user.calendarIntegrations.push(calendarIntegration);
-      await user.save();
+      updatedIntegrations.push(calendarIntegration);
+
+      // Update user with new integrations
+      await OAuthController.userRepository.update(userId, {
+        calendarIntegrations: updatedIntegrations
+      });
 
       res.json({
         message: 'Google Calendar integration successful',
@@ -174,7 +181,7 @@ export class OAuthController {
         return;
       }
 
-      const user = await UserModel.findById(req.user.userId);
+      const user = await OAuthController.userRepository.findById(req.user.userId);
       if (!user) {
         res.status(404).json({
           error: {
@@ -187,7 +194,7 @@ export class OAuthController {
       }
 
       // Return integrations without sensitive tokens
-      const integrations = user.calendarIntegrations.map(integration => ({
+      const integrations = user.calendarIntegrations.map((integration: CalendarIntegration) => ({
         provider: integration.provider,
         expiresAt: integration.expiresAt,
         isExpired: new Date() >= integration.expiresAt
@@ -239,7 +246,7 @@ export class OAuthController {
         return;
       }
 
-      const user = await UserModel.findById(req.user.userId);
+      const user = await OAuthController.userRepository.findById(req.user.userId);
       if (!user) {
         res.status(404).json({
           error: {
@@ -253,11 +260,11 @@ export class OAuthController {
 
       // Remove the integration
       const initialLength = user.calendarIntegrations.length;
-      user.calendarIntegrations = user.calendarIntegrations.filter(
-        integration => integration.provider !== provider
+      const updatedIntegrations = user.calendarIntegrations.filter(
+        (integration: CalendarIntegration) => integration.provider !== provider
       );
 
-      if (user.calendarIntegrations.length === initialLength) {
+      if (updatedIntegrations.length === initialLength) {
         res.status(404).json({
           error: {
             code: 'INTEGRATION_NOT_FOUND',
@@ -268,7 +275,10 @@ export class OAuthController {
         return;
       }
 
-      await user.save();
+      // Update user with filtered integrations
+      await OAuthController.userRepository.update(req.user.userId, {
+        calendarIntegrations: updatedIntegrations
+      });
 
       res.json({
         message: `${provider} calendar integration removed successfully`,

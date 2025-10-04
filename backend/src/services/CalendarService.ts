@@ -1,4 +1,5 @@
 import { CalendarService } from '../types';
+import { GoogleCalendarService } from './GoogleCalendarService';
 
 /**
  * Calendar service factory
@@ -12,7 +13,6 @@ export class CalendarServiceFactory {
   ): CalendarService {
     switch (provider) {
       case 'google':
-        const { GoogleCalendarService } = require('./GoogleCalendarService');
         return new GoogleCalendarService(accessToken, refreshToken, expiresAt);
       case 'outlook':
         throw new Error('Outlook calendar integration not yet implemented');

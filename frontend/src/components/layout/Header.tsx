@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import SyncStatusIndicator from '../sync/SyncStatusIndicator';
 import styles from './Header.module.css';
 
 interface HeaderProps {
@@ -41,6 +42,7 @@ const Header: React.FC<HeaderProps> = ({ userEmail, onMenuToggle }) => {
           </div>
         </div>
         <nav className={styles.nav}>
+          <SyncStatusIndicator />
           <button 
             className={styles.connectButton}
             onClick={handleConnectCalendar}

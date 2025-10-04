@@ -4,13 +4,11 @@ import { authenticateToken } from '../middleware/auth';
 
 const router = Router();
 
-// Public routes
-router.post('/register', AuthController.register);
-router.post('/login', AuthController.login);
-router.post('/refresh', AuthController.refreshToken);
-router.post('/logout', AuthController.logout);
+// Health check
+router.get('/health', AuthController.healthCheck);
 
-// Protected routes
+// Protected routes (authentication handled by Supabase on frontend)
 router.get('/profile', authenticateToken, AuthController.getProfile);
+router.put('/profile', authenticateToken, AuthController.updateProfile);
 
 export default router;
