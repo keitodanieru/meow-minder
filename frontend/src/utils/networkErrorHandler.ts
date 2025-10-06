@@ -166,7 +166,7 @@ export const fetchWithRetry = async (
         );
       }
 
-      if (error.name === 'AbortError') {
+      if ((error as Error).name === 'AbortError') {
         // Timeout error
         throw createNetworkError(
           'Request timed out. Please try again.',
@@ -177,13 +177,13 @@ export const fetchWithRetry = async (
       }
 
       // Re-throw if it's already a NetworkError
-      if (error?.isNetworkError) {
+      if ((error as any)?.isNetworkError) {
         throw error;
       }
 
       // Unknown error
       throw createNetworkError(
-        error?.message || 'An unknown network error occurred',
+        (error as Error)?.message || 'An unknown network error occurred',
         'UNKNOWN_ERROR',
         undefined,
         true

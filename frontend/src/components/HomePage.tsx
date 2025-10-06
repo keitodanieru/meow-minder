@@ -15,7 +15,7 @@ interface HomePageProps {
   loading?: boolean;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, loading = false }) => {
+const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange }) => {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);

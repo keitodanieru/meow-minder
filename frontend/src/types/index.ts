@@ -81,6 +81,7 @@ export interface ApiResponse<T> {
   error?: {
     code: string;
     message: string;
+    status?: number;
     details?: any;
     timestamp: Date;
   };
