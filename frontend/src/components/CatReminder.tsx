@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { UrgencyLevel } from '../types';
 import styles from './CatReminder.module.css';
 
@@ -12,13 +12,14 @@ interface CatReminderProps {
  * CatReminder component displays an animated cat that reminds users about urgent tasks
  * Different animations are shown based on the urgency level of incomplete tasks
  */
-export const CatReminder: React.FC<CatReminderProps> = ({
+export const CatReminder: React.FC<CatReminderProps> = React.memo(({
   urgencyLevel,
   onClick,
   className
 }) => {
-  const getCatEmoji = (level: UrgencyLevel): string => {
-    switch (level) {
+  // Memoize computed values to avoid recalculation on every render
+  const catEmoji = useMemo(() => {
+    switch (urgencyLevel) {
       case 'codered':
         return '🐱🔥';
       case 'staredown':
@@ -26,10 +27,10 @@ export const CatReminder: React.FC<CatReminderProps> = ({
       default:
         return '🐱';
     }
-  };
+  }, [urgencyLevel]);
 
-  const getAnimationClass = (level: UrgencyLevel): string => {
-    switch (level) {
+  const animationClass = useMemo(() => {
+    switch (urgencyLevel) {
       case 'codered':
         return styles.codeRedAnimation;
       case 'staredown':
@@ -37,10 +38,10 @@ export const CatReminder: React.FC<CatReminderProps> = ({
       default:
         return styles.defaultAnimation;
     }
-  };
+  }, [urgencyLevel]);
 
-  const getAriaLabel = (level: UrgencyLevel): string => {
-    switch (level) {
+  const ariaLabel = useMemo(() => {
+    switch (urgencyLevel) {
       case 'codered':
         return 'Code Red urgent tasks need attention! Click to view.';
       case 'staredown':
@@ -48,24 +49,30 @@ export const CatReminder: React.FC<CatReminderProps> = ({
       default:
         return 'Urgent tasks need attention! Click to view.';
     }
-  };
+  }, [urgencyLevel]);
+
+  const reminderText = useMemo(() => {
+    return urgencyLevel === 'codered' ? 'Code Red!' : 'Pay Attention!';
+  }, [urgencyLevel]);
 
   return (
     <button
-      className={`${styles.catReminder} ${getAnimationClass(urgencyLevel)} ${className || ''}`}
+      className={`${styles.catReminder} ${animationClass} ${className || ''}`}
       onClick={onClick}
-      aria-label={getAriaLabel(urgencyLevel)}
-      title={getAriaLabel(urgencyLevel)}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       type="button"
     >
       <span className={styles.catEmoji} role="img" aria-hidden="true">
-        {getCatEmoji(urgencyLevel)}
+        {catEmoji}
       </span>
       <span className={styles.reminderText}>
-        {urgencyLevel === 'codered' ? 'Code Red!' : 'Pay Attention!'}
+        {reminderText}
       </span>
     </button>
   );
-};
+});
+
+CatReminder.displayName = 'CatReminder';
 
 export default CatReminder;

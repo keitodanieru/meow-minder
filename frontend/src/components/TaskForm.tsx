@@ -170,22 +170,61 @@ const TaskForm: React.FC<TaskFormProps> = ({
     return localDate.toISOString().slice(0, 16); // Format for datetime-local input
   };
 
+  // Handle escape key to close modal
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscape);
+      // Focus the first input when modal opens
+      setTimeout(() => {
+        const firstInput = document.getElementById('taskName');
+        firstInput?.focus();
+      }, 100);
+    }
+    
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-labelledby="task-form-title" aria-modal="true">
+    <div 
+      className={styles.overlay} 
+      onClick={onClose}
+      role="presentation"
+    >
+      <div 
+        className={styles.modal} 
+        onClick={(e) => e.stopPropagation()} 
+        role="dialog" 
+        aria-labelledby="task-form-title" 
+        aria-modal="true"
+        aria-describedby="task-form-description"
+      >
         <div className={styles.header}>
           <h2 id="task-form-title" className={styles.title}>
             {initialTask ? 'Edit Task' : 'Create New Task'}
           </h2>
+          <p id="task-form-description" className="sr-only">
+            {initialTask 
+              ? 'Edit your task details including name, deadline, urgency level, breakdown steps, and relevant information.' 
+              : 'Create a new task by filling in the required fields: task name, deadline, urgency level, at least 3 breakdown steps, and at least 3 relevant information fields.'
+            }
+          </p>
           <button
             type="button"
             className={styles.closeButton}
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label="Close task form dialog"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
 
@@ -193,7 +232,7 @@ const TaskForm: React.FC<TaskFormProps> = ({
           {/* Task Name */}
           <div className={styles.field}>
             <label htmlFor="taskName" className={styles.label}>
-              Task Name *
+              Task Name <span aria-label="required">*</span>
             </label>
             <input
               id="taskName"
@@ -205,9 +244,13 @@ const TaskForm: React.FC<TaskFormProps> = ({
               }`}
               placeholder="Enter task name"
               maxLength={200}
+              required
+              aria-required="true"
+              aria-invalid={isFieldTouched('name') && !!getFieldError('name')}
+              aria-describedby={isFieldTouched('name') && getFieldError('name') ? 'taskName-error' : undefined}
             />
             {isFieldTouched('name') && getFieldError('name') && (
-              <span className={styles.errorMessage}>
+              <span id="taskName-error" className={styles.errorMessage} role="alert">
                 {getFieldError('name')?.message}
               </span>
             )}
@@ -216,7 +259,7 @@ const TaskForm: React.FC<TaskFormProps> = ({
           {/* Deadline */}
           <div className={styles.field}>
             <label htmlFor="deadline" className={styles.label}>
-              Deadline *
+              Deadline <span aria-label="required">*</span>
             </label>
             <input
               id="deadline"
@@ -227,9 +270,13 @@ const TaskForm: React.FC<TaskFormProps> = ({
                 isFieldTouched('deadline') && getFieldError('deadline') ? styles.inputError : ''
               }`}
               min={new Date().toISOString().slice(0, 16)}
+              required
+              aria-required="true"
+              aria-invalid={isFieldTouched('deadline') && !!getFieldError('deadline')}
+              aria-describedby={isFieldTouched('deadline') && getFieldError('deadline') ? 'deadline-error' : undefined}
             />
             {isFieldTouched('deadline') && getFieldError('deadline') && (
-              <span className={styles.errorMessage}>
+              <span id="deadline-error" className={styles.errorMessage} role="alert">
                 {getFieldError('deadline')?.message}
               </span>
             )}
@@ -238,7 +285,7 @@ const TaskForm: React.FC<TaskFormProps> = ({
           {/* Urgency Level */}
           <div className={styles.field}>
             <label htmlFor="urgencyLevel" className={styles.label}>
-              Urgency Level *
+              Urgency Level <span aria-label="required">*</span>
             </label>
             <select
               id="urgencyLevel"
@@ -247,6 +294,10 @@ const TaskForm: React.FC<TaskFormProps> = ({
               className={`${styles.select} ${
                 isFieldTouched('urgencyLevel') && getFieldError('urgencyLevel') ? styles.inputError : ''
               }`}
+              required
+              aria-required="true"
+              aria-invalid={isFieldTouched('urgencyLevel') && !!getFieldError('urgencyLevel')}
+              aria-describedby={isFieldTouched('urgencyLevel') && getFieldError('urgencyLevel') ? 'urgencyLevel-error' : undefined}
             >
               {Object.values(URGENCY_LEVELS).map((level) => (
                 <option key={level.level} value={level.level}>
@@ -255,20 +306,24 @@ const TaskForm: React.FC<TaskFormProps> = ({
               ))}
             </select>
             {isFieldTouched('urgencyLevel') && getFieldError('urgencyLevel') && (
-              <span className={styles.errorMessage}>
+              <span id="urgencyLevel-error" className={styles.errorMessage} role="alert">
                 {getFieldError('urgencyLevel')?.message}
               </span>
             )}
           </div>
 
           {/* Task Breakdown */}
-          <div className={styles.field}>
-            <label className={styles.label}>
-              Task Breakdown * (minimum 3 steps)
-            </label>
+          <fieldset className={styles.field}>
+            <legend className={styles.label}>
+              Task Breakdown <span aria-label="required">*</span> (minimum 3 steps)
+            </legend>
             {formData.breakdown?.map((step, index) => (
               <div key={index} className={styles.arrayFieldRow}>
+                <label htmlFor={`breakdown-${index}`} className="sr-only">
+                  Step {index + 1}
+                </label>
                 <input
+                  id={`breakdown-${index}`}
                   type="text"
                   value={step}
                   onChange={(e) => handleArrayFieldChange('breakdown', index, e.target.value)}
@@ -277,6 +332,10 @@ const TaskForm: React.FC<TaskFormProps> = ({
                   }`}
                   placeholder={`Step ${index + 1}`}
                   maxLength={500}
+                  required
+                  aria-required="true"
+                  aria-invalid={isFieldTouched(`breakdown[${index}]`) && !!getFieldError(`breakdown[${index}]`)}
+                  aria-describedby={isFieldTouched(`breakdown[${index}]`) && getFieldError(`breakdown[${index}]`) ? `breakdown-${index}-error` : undefined}
                 />
                 {formData.breakdown && formData.breakdown.length > 3 && (
                   <button
@@ -285,11 +344,11 @@ const TaskForm: React.FC<TaskFormProps> = ({
                     className={styles.removeButton}
                     aria-label={`Remove step ${index + 1}`}
                   >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                   </button>
                 )}
                 {isFieldTouched(`breakdown[${index}]`) && getFieldError(`breakdown[${index}]`) && (
-                  <span className={styles.errorMessage}>
+                  <span id={`breakdown-${index}-error`} className={styles.errorMessage} role="alert">
                     {getFieldError(`breakdown[${index}]`)?.message}
                   </span>
                 )}
@@ -299,24 +358,29 @@ const TaskForm: React.FC<TaskFormProps> = ({
               type="button"
               onClick={() => addArrayField('breakdown')}
               className={styles.addButton}
+              aria-label="Add another breakdown step"
             >
-              + Add Step
+              <span aria-hidden="true">+</span> Add Step
             </button>
             {isFieldTouched('breakdown') && getFieldError('breakdown') && (
-              <span className={styles.errorMessage}>
+              <span className={styles.errorMessage} role="alert">
                 {getFieldError('breakdown')?.message}
               </span>
             )}
-          </div>
+          </fieldset>
 
           {/* Relevant Information */}
-          <div className={styles.field}>
-            <label className={styles.label}>
-              Relevant Information * (minimum 3 fields)
-            </label>
+          <fieldset className={styles.field}>
+            <legend className={styles.label}>
+              Relevant Information <span aria-label="required">*</span> (minimum 3 fields)
+            </legend>
             {formData.relevantInfo?.map((info, index) => (
               <div key={index} className={styles.arrayFieldRow}>
+                <label htmlFor={`relevantInfo-${index}`} className="sr-only">
+                  Information field {index + 1}
+                </label>
                 <textarea
+                  id={`relevantInfo-${index}`}
                   value={info}
                   onChange={(e) => handleArrayFieldChange('relevantInfo', index, e.target.value)}
                   className={`${styles.textarea} ${
@@ -325,19 +389,23 @@ const TaskForm: React.FC<TaskFormProps> = ({
                   placeholder={`Information field ${index + 1}`}
                   maxLength={1000}
                   rows={2}
+                  required
+                  aria-required="true"
+                  aria-invalid={isFieldTouched(`relevantInfo[${index}]`) && !!getFieldError(`relevantInfo[${index}]`)}
+                  aria-describedby={isFieldTouched(`relevantInfo[${index}]`) && getFieldError(`relevantInfo[${index}]`) ? `relevantInfo-${index}-error` : undefined}
                 />
                 {formData.relevantInfo && formData.relevantInfo.length > 3 && (
                   <button
                     type="button"
                     onClick={() => removeArrayField('relevantInfo', index)}
                     className={styles.removeButton}
-                    aria-label={`Remove info field ${index + 1}`}
+                    aria-label={`Remove information field ${index + 1}`}
                   >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                   </button>
                 )}
                 {isFieldTouched(`relevantInfo[${index}]`) && getFieldError(`relevantInfo[${index}]`) && (
-                  <span className={styles.errorMessage}>
+                  <span id={`relevantInfo-${index}-error`} className={styles.errorMessage} role="alert">
                     {getFieldError(`relevantInfo[${index}]`)?.message}
                   </span>
                 )}
@@ -347,15 +415,16 @@ const TaskForm: React.FC<TaskFormProps> = ({
               type="button"
               onClick={() => addArrayField('relevantInfo')}
               className={styles.addButton}
+              aria-label="Add another information field"
             >
-              + Add Information Field
+              <span aria-hidden="true">+</span> Add Information Field
             </button>
             {isFieldTouched('relevantInfo') && getFieldError('relevantInfo') && (
-              <span className={styles.errorMessage}>
+              <span className={styles.errorMessage} role="alert">
                 {getFieldError('relevantInfo')?.message}
               </span>
             )}
-          </div>
+          </fieldset>
 
           {/* Optional Link */}
           <div className={styles.field}>
@@ -371,9 +440,11 @@ const TaskForm: React.FC<TaskFormProps> = ({
                 isFieldTouched('link') && getFieldError('link') ? styles.inputError : ''
               }`}
               placeholder="https://example.com"
+              aria-invalid={isFieldTouched('link') && !!getFieldError('link')}
+              aria-describedby={isFieldTouched('link') && getFieldError('link') ? 'link-error' : undefined}
             />
             {isFieldTouched('link') && getFieldError('link') && (
-              <span className={styles.errorMessage}>
+              <span id="link-error" className={styles.errorMessage} role="alert">
                 {getFieldError('link')?.message}
               </span>
             )}

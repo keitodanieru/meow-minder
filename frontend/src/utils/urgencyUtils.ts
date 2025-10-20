@@ -14,24 +14,24 @@ export function calculateUrgencyLevel(
   const currentTime = currentDate.getTime();
   const timeDiff = deadlineTime - currentTime;
   
-  // Convert to days
-  const daysDiff = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+  // Convert to hours
+  const hoursDiff = timeDiff / (1000 * 60 * 60);
   
   // Urgency level assignment logic
-  if (daysDiff < 0) {
+  if (hoursDiff < 0) {
     // Overdue tasks are always Code Red
     return 'codered';
-  } else if (daysDiff <= 1) {
-    // Due today or tomorrow - Code Red
+  } else if (hoursDiff <= 6) {
+    // 6-1 hours before deadline - Code Red
     return 'codered';
-  } else if (daysDiff <= 3) {
-    // Due within 3 days - Stare Down
+  } else if (hoursDiff <= 24) {
+    // Within 24 hours before deadline - Stare Down
     return 'staredown';
-  } else if (daysDiff <= 7) {
-    // Due within a week - On your Radar
+  } else if (hoursDiff <= 48) {
+    // 2 days before deadline - On your Radar
     return 'radar';
   } else {
-    // More than a week away - Catnap
+    // 3-5 days before deadline - Catnap
     return 'catnap';
   }
 }

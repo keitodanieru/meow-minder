@@ -1,20 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { NotificationProvider } from './components/notifications/NotificationProvider';
-import NotificationContainer from './components/notifications/NotificationContainer';
 import ErrorBoundary from './components/ErrorBoundary';
-import { AuthForm } from './components/auth/AuthForm';
-import { Layout } from './components/layout';
-import HomePage from './components/HomePage';
 import { supabaseTaskApi } from './services/supabaseApi';
-import { Task } from './types';
+import { Task, UrgencyLevel } from './types';
 import './App.css';
+
+// Lazy load components that are not immediately needed
+const NotificationContainer = lazy(() => import('./components/notifications/NotificationContainer'));
+const AuthForm = lazy(() => import('./components/auth/AuthForm').then(module => ({ default: module.AuthForm })));
+const Layout = lazy(() => import('./components/layout').then(module => ({ default: module.Layout })));
+const HomePage = lazy(() => import('./components/HomePage'));
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(false);
+  const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
 
   // Load tasks when user is authenticated
   useEffect(() => {
@@ -64,34 +68,63 @@ const AppContent: React.FC = () => {
   // Show auth form if user is not authenticated
   if (!user) {
     return (
-      <AuthForm 
-        mode={authMode} 
-        onToggleMode={handleToggleAuthMode} 
-      />
+      <Suspense fallback={<div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh',
+        fontSize: '1.2rem',
+        color: '#6b7280'
+      }}>Loading...</div>}>
+        <AuthForm 
+          mode={authMode} 
+          onToggleMode={handleToggleAuthMode} 
+        />
+      </Suspense>
     );
   }
 
   // Show main app if user is authenticated
   return (
-    <Layout userEmail={user.email || undefined}>
-      <HomePage 
-        tasks={tasks} 
-        onTasksChange={loadTasks}
-        loading={tasksLoading}
-      />
-      <NotificationContainer />
-    </Layout>
+    <Suspense fallback={<div style={{ 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      height: '100vh',
+      fontSize: '1.2rem',
+      color: '#6b7280'
+    }}>🐱 Loading MeowMinder...</div>}>
+      <Layout 
+        userEmail={user.email || undefined}
+        tasks={tasks}
+        activeFilter={urgencyFilter}
+        onFilterChange={setUrgencyFilter}
+      >
+        <HomePage 
+          tasks={tasks} 
+          onTasksChange={loadTasks}
+          loading={tasksLoading}
+          urgencyFilter={urgencyFilter}
+        />
+        <NotificationContainer />
+      </Layout>
+    </Suspense>
   );
 };
 
 function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <NotificationProvider>
-          <AppContent />
-        </NotificationProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <NotificationProvider>
+            <a href="#main-content" className="skip-link">
+              Skip to main content
+            </a>
+            <AppContent />
+          </NotificationProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

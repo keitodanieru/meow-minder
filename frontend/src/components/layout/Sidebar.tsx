@@ -1,19 +1,43 @@
 import React from 'react';
+import { useTheme } from '../../contexts/ThemeContext';
+import { Task, UrgencyLevel } from '../../types';
+import { getUrgencyLevelCounts } from '../../utils/urgencyUtils';
 import styles from './Sidebar.module.css';
 
 interface SidebarProps {
   isOpen?: boolean;
   onToggle?: () => void;
+  tasks?: Task[];
+  activeFilter?: UrgencyLevel | 'all';
+  onFilterChange?: (filter: UrgencyLevel | 'all') => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onToggle }) => {
+const Sidebar: React.FC<SidebarProps> = ({ 
+  isOpen = true, 
+  onToggle, 
+  tasks = [],
+  activeFilter = 'all',
+  onFilterChange 
+}) => {
+  const { theme, toggleTheme } = useTheme();
+  
+  // Calculate task counts by urgency level
+  const urgencyCounts = getUrgencyLevelCounts(tasks);
+  const totalCount = tasks.length;
+
   const urgencyLevels = [
-    { key: 'all', label: 'All Tasks', emoji: '📋', count: 0, isActive: true },
-    { key: 'catnap', label: 'Catnap', emoji: '😴', count: 0, isActive: false },
-    { key: 'radar', label: 'On your Radar', emoji: '🐈‍⬛', count: 0, isActive: false },
-    { key: 'staredown', label: 'Stare Down', emoji: '👁️👁️', count: 0, isActive: false },
-    { key: 'codered', label: 'Code Red', emoji: '🐱🔥', count: 0, isActive: false },
+    { key: 'all' as const, label: 'All Tasks', emoji: '📋', count: totalCount },
+    { key: 'catnap' as const, label: 'Catnap', emoji: '😴', count: urgencyCounts.catnap },
+    { key: 'radar' as const, label: 'On your Radar', emoji: '🐈‍⬛', count: urgencyCounts.radar },
+    { key: 'staredown' as const, label: 'Stare Down', emoji: '👁️👁️', count: urgencyCounts.staredown },
+    { key: 'codered' as const, label: 'Code Red', emoji: '🐱🔥', count: urgencyCounts.codered },
   ];
+
+  const handleFilterClick = (filter: UrgencyLevel | 'all') => {
+    if (onFilterChange) {
+      onFilterChange(filter);
+    }
+  };
 
   return (
     <aside className={`${styles.sidebar} ${isOpen ? styles.open : styles.closed}`}>
@@ -24,9 +48,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onToggle }) => {
             {urgencyLevels.map((level) => (
               <button
                 key={level.key}
-                className={`${styles.navItem} ${level.isActive ? styles.active : ''}`}
+                className={`${styles.navItem} ${activeFilter === level.key ? styles.active : ''}`}
                 type="button"
                 aria-label={`Filter by ${level.label}`}
+                onClick={() => handleFilterClick(level.key)}
               >
                 <span className={styles.emoji}>{level.emoji}</span>
                 <span className={styles.label}>{level.label}</span>
@@ -34,6 +59,22 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onToggle }) => {
               </button>
             ))}
           </nav>
+        </div>
+
+        <div className={styles.section}>
+          <button
+            className={styles.themeToggle}
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            type="button"
+          >
+            <span className={styles.themeIcon}>
+              {theme === 'light' ? '🌙' : '☀️'}
+            </span>
+            <span className={styles.themeLabel}>
+              {theme === 'light' ? 'Night Mode' : 'Day Mode'}
+            </span>
+          </button>
         </div>
       </div>
       

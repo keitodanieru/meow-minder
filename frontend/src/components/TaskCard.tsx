@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Task } from '../types';
 import { UrgencyIndicator } from './UrgencyIndicator';
 import styles from './TaskCard.module.css';
@@ -15,7 +15,7 @@ interface TaskCardProps {
   id?: string;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({
+export const TaskCard: React.FC<TaskCardProps> = React.memo(({
   task,
   onEdit,
   onDelete,
@@ -29,7 +29,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const [isExpanded, setIsExpanded] = useState(expanded);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  const formatDate = (date: Date) => {
+  // Memoize date formatting to avoid recalculation on every render
+  const formatDate = useCallback((date: Date) => {
     const taskDate = new Date(date);
     const today = new Date();
     const tomorrow = new Date(today);
@@ -53,65 +54,69 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         year: taskDate.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
       });
     }
-  };
+  }, []);
 
-  const isOverdue = () => {
+  const isOverdue = useCallback(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const deadline = new Date(task.deadline);
     deadline.setHours(0, 0, 0, 0);
     return deadline < today && !task.completed;
-  };
+  }, [task.deadline, task.completed]);
 
-  const handleToggleExpand = () => {
+  const handleToggleExpand = useCallback(() => {
     if (onClick) {
       onClick();
     } else {
       setIsExpanded(!isExpanded);
     }
-  };
+  }, [onClick, isExpanded]);
 
-  const handleToggleCompletion = (e: React.MouseEvent) => {
+  const handleToggleCompletion = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (onToggleCompletion) {
       onToggleCompletion(task.id, !task.completed);
     }
-  };
+  }, [onToggleCompletion, task.id, task.completed]);
 
-  const handleEdit = (e: React.MouseEvent) => {
+  const handleEdit = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (onEdit) {
       onEdit(task);
     }
-  };
+  }, [onEdit, task]);
 
-  const handleDeleteClick = (e: React.MouseEvent) => {
+  const handleDeleteClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setShowDeleteConfirm(true);
-  };
+  }, []);
 
-  const handleConfirmDelete = (e: React.MouseEvent) => {
+  const handleConfirmDelete = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (onDelete) {
       onDelete(task.id);
     }
     setShowDeleteConfirm(false);
-  };
+  }, [onDelete, task.id]);
 
-  const handleCancelDelete = (e: React.MouseEvent) => {
+  const handleCancelDelete = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setShowDeleteConfirm(false);
-  };
+  }, []);
 
-  const handleToggleStep = (stepId: string, completed: boolean) => {
+  const handleToggleStep = useCallback((stepId: string, completed: boolean) => {
     if (onToggleStep) {
       onToggleStep(task.id, stepId, completed);
     }
-  };
+  }, [onToggleStep, task.id]);
 
-  const completedSteps = task.breakdown.filter(step => step.completed).length;
-  const totalSteps = task.breakdown.length;
-  const progressPercentage = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;
+  // Memoize expensive calculations
+  const { completedSteps, totalSteps, progressPercentage } = useMemo(() => {
+    const completed = task.breakdown.filter(step => step.completed).length;
+    const total = task.breakdown.length;
+    const percentage = total > 0 ? (completed / total) * 100 : 0;
+    return { completedSteps: completed, totalSteps: total, progressPercentage: percentage };
+  }, [task.breakdown]);
 
   return (
     <div
@@ -272,6 +277,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       )}
     </div>
   );
-};
+});
+
+TaskCard.displayName = 'TaskCard';
 
 export default TaskCard;

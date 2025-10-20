@@ -3,24 +3,29 @@ import EmptyState from './EmptyState';
 import TaskForm from './TaskForm';
 import TaskList from './TaskList';
 import CatReminder from './CatReminder';
-import { TaskCreateRequest, Task } from '../types';
+import { TaskCreateRequest, Task, UrgencyLevel } from '../types';
 import { supabaseTaskApi } from '../services/supabaseApi';
 import { useCatReminder, getMostUrgentTask } from '../hooks/useCatReminder';
 import { useNotifications } from './notifications/NotificationProvider';
+import { filterTasksByUrgency } from '../utils/urgencyUtils';
 import styles from './HomePage.module.css';
 
 interface HomePageProps {
   tasks?: Task[];
   onTasksChange?: () => void;
   loading?: boolean;
+  urgencyFilter?: UrgencyLevel | 'all';
 }
 
-const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange }) => {
+const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange, urgencyFilter = 'all' }) => {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
   const { addNotification } = useNotifications();
+
+  // Filter tasks based on urgency filter
+  const filteredTasks = filterTasksByUrgency(tasks, urgencyFilter);
 
   // Cat reminder logic
   const { shouldShowCat, urgencyLevel } = useCatReminder(tasks);
@@ -212,15 +217,15 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange }) => {
   const hasTasks = tasks.length > 0;
 
   return (
-    <div className={styles.homePage}>
+    <main className={styles.homePage} role="main" aria-label="Task management">
       {!hasTasks ? (
         <EmptyState onAddTask={handleAddTask} />
       ) : (
         <div className={styles.tasksView}>
-          <div className={styles.header}>
+          <header className={styles.header}>
             <div className={styles.titleSection}>
               <h1 className={styles.pageTitle}>Your Tasks</h1>
-              <p className={styles.subtitle}>
+              <p className={styles.subtitle} aria-live="polite" aria-atomic="true">
                 {tasks.length === 1 ? '1 task' : `${tasks.length} tasks`}
               </p>
             </div>
@@ -228,21 +233,22 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange }) => {
               className={styles.addTaskButton}
               onClick={handleAddTask}
               type="button"
+              aria-label="Add new task"
             >
-              <span className={styles.buttonIcon}>➕</span>
+              <span className={styles.buttonIcon} aria-hidden="true">➕</span>
               Add Task
             </button>
-          </div>
-          <div className={styles.tasksList}>
+          </header>
+          <section className={styles.tasksList} aria-label="Task list">
             <TaskList 
-              tasks={tasks}
+              tasks={filteredTasks}
               onTaskToggle={handleToggleTask}
               onTaskEdit={handleEditTask}
               onTaskDelete={handleDeleteTask}
               onStepToggle={handleToggleStep}
               highlightedTaskId={highlightedTaskId}
             />
-          </div>
+          </section>
         </div>
       )}
       
@@ -257,12 +263,14 @@ const HomePage: React.FC<HomePageProps> = ({ tasks = [], onTasksChange }) => {
 
       {/* Cat Reminder - shows for urgent incomplete tasks */}
       {shouldShowCat && urgencyLevel && (
-        <CatReminder
-          urgencyLevel={urgencyLevel}
-          onClick={handleCatClick}
-        />
+        <aside aria-label="Urgent task reminder">
+          <CatReminder
+            urgencyLevel={urgencyLevel}
+            onClick={handleCatClick}
+          />
+        </aside>
       )}
-    </div>
+    </main>
   );
 };
 

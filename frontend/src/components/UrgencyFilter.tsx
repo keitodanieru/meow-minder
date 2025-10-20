@@ -7,7 +7,7 @@ interface UrgencyFilterProps {
   onUrgencyChange: (urgency: UrgencyLevel | 'all') => void;
 }
 
-export const UrgencyFilter: React.FC<UrgencyFilterProps> = ({
+export const UrgencyFilter: React.FC<UrgencyFilterProps> = React.memo(({
   selectedUrgency,
   onUrgencyChange
 }) => {
@@ -40,6 +40,8 @@ export const UrgencyFilter: React.FC<UrgencyFilterProps> = ({
       </div>
     </div>
   );
-};
+});
+
+UrgencyFilter.displayName = 'UrgencyFilter';
 
 export default UrgencyFilter;

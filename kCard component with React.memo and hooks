@@ -1,0 +1,129 @@
+[1mdiff --git a/frontend/src/components/TaskCard.tsx b/frontend/src/components/TaskCard.tsx[m
+[1mindex 7878a25..569affa 100644[m
+[1m--- a/frontend/src/components/TaskCard.tsx[m
+[1m+++ b/frontend/src/components/TaskCard.tsx[m
+[36m@@ -1,4 +1,4 @@[m
+[31m-import React, { useState } from 'react';[m
+[32m+[m[32mimport React, { useState, useMemo, useCallback } from 'react';[m
+ import { Task } from '../types';[m
+ import { UrgencyIndicator } from './UrgencyIndicator';[m
+ import styles from './TaskCard.module.css';[m
+[36m@@ -15,7 +15,7 @@[m [minterface TaskCardProps {[m
+   id?: string;[m
+ }[m
+ [m
+[31m-export const TaskCard: React.FC<TaskCardProps> = ({[m
+[32m+[m[32mexport const TaskCard: React.FC<TaskCardProps> = React.memo(({[m
+   task,[m
+   onEdit,[m
+   onDelete,[m
+[36m@@ -29,7 +29,8 @@[m [mexport const TaskCard: React.FC<TaskCardProps> = ({[m
+   const [isExpanded, setIsExpanded] = useState(expanded);[m
+   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);[m
+ [m
+[31m-  const formatDate = (date: Date) => {[m
+[32m+[m[32m  // Memoize date formatting to avoid recalculation on every render[m
+[32m+[m[32m  const formatDate = useCallback((date: Date) => {[m
+     const taskDate = new Date(date);[m
+     const today = new Date();[m
+     const tomorrow = new Date(today);[m
+[36m@@ -53,65 +54,69 @@[m [mexport const TaskCard: React.FC<TaskCardProps> = ({[m
+         year: taskDate.getFullYear() !== today.getFullYear() ? 'numeric' : undefined[m
+       });[m
+     }[m
+[31m-  };[m
+[32m+[m[32m  }, []);[m
+ [m
+[31m-  const isOverdue = () => {[m
+[32m+[m[32m  const isOverdue = useCallback(() => {[m
+     const today = new Date();[m
+     today.setHours(0, 0, 0, 0);[m
+     const deadline = new Date(task.deadline);[m
+     deadline.setHours(0, 0, 0, 0);[m
+     return deadline < today && !task.completed;[m
+[31m-  };[m
+[32m+[m[32m  }, [task.deadline, task.completed]);[m
+ [m
+[31m-  const handleToggleExpand = () => {[m
+[32m+[m[32m  const handleToggleExpand = useCallback(() => {[m
+     if (onClick) {[m
+       onClick();[m
+     } else {[m
+       setIsExpanded(!isExpanded);[m
+     }[m
+[31m-  };[m
+[32m+[m[32m  }, [onClick, isExpanded]);[m
+ [m
+[31m-  const handleToggleCompletion = (e: React.MouseEvent) => {[m
+[32m+[m[32m  const handleToggleCompletion = useCallback((e: React.MouseEvent) => {[m
+     e.stopPropagation();[m
+     if (onToggleCompletion) {[m
+       onToggleCompletion(task.id, !task.completed);[m
+     }[m
+[31m-  };[m
+[32m+[m[32m  }, [onToggleCompletion, task.id, task.completed]);[m
+ [m
+[31m-  const handleEdit = (e: React.MouseEvent) => {[m
+[32m+[m[32m  const handleEdit = useCallback((e: React.MouseEvent) => {[m
+     e.stopPropagation();[m
+     if (onEdit) {[m
+       onEdit(task);[m
+     }[m
+[31m-  };[m
+[32m+[m[32m  }, [onEdit, task]);[m
+ [m
+[31m-  const handleDeleteClick = (e: React.MouseEvent) => {[m
+[32m+[m[32m  const handleDeleteClick = useCallback((e: React.MouseEvent) => {[m
+     e.stopPropagation();[m
+     setShowDeleteConfirm(true);[m
+[31m-  };[m
+[32m+[m[32m  }, []);[m
+ [m
+[31m-  const handleConfirmDelete = (e: React.MouseEvent) => {[m
+[32m+[m[32m  const handleConfirmDelete = useCallback((e: React.MouseEvent) => {[m
+     e.stopPropagation();[m
+     if (onDelete) {[m
+       onDelete(task.id);[m
+     }[m
+     setShowDeleteConfirm(false);[m
+[31m-  };[m
+[32m+[m[32m  }, [onDelete, task.id]);[m
+ [m
+[31m-  const handleCancelDelete = (e: React.MouseEvent) => {[m
+[32m+[m[32m  const handleCancelDelete = useCallback((e: React.MouseEvent) => {[m
+     e.stopPropagation();[m
+     setShowDeleteConfirm(false);[m
+[31m-  };[m
+[32m+[m[32m  }, []);[m
+ [m
+[31m-  const handleToggleStep = (stepId: string, completed: boolean) => {[m
+[32m+[m[32m  const handleToggleStep = useCallback((stepId: string, completed: boolean) => {[m
+     if (onToggleStep) {[m
+       onToggleStep(task.id, stepId, completed);[m
+     }[m
+[31m-  };[m
+[32m+[m[32m  }, [onToggleStep, task.id]);[m
+ [m
+[31m-  const completedSteps = task.breakdown.filter(step => step.completed).length;[m
+[31m-  const totalSteps = task.breakdown.length;[m
+[31m-  const progressPercentage = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;[m
+[32m+[m[32m  // Memoize expensive calculations[m
+[32m+[m[32m  const { completedSteps, totalSteps, progressPercentage } = useMemo(() => {[m
+[32m+[m[32m    const completed = task.breakdown.filter(step => step.completed).length;[m
+[32m+[m[32m    const total = task.breakdown.length;[m
+[32m+[m[32m    const percentage = total > 0 ? (completed / total) * 100 : 0;[m
+[32m+[m[32m    return { completedSteps: completed, totalSteps: total, progressPercentage: percentage };[m
+[32m+[m[32m  }, [task.breakdown]);[m
+ [m
+   return ([m
+     <div[m
+[36m@@ -272,6 +277,8 @@[m [mexport const TaskCard: React.FC<TaskCardProps> = ({[m
+       )}[m
+     </div>[m
+   );[m
+[31m-};[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mTaskCard.displayName = 'TaskCard';[m
+ [m
+ export default TaskCard;[m
